@@ -1,0 +1,20 @@
+.overlay-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  align-items: end;
+  background: var(--color-backdrop);
+}
+
+.overlay[data-platform="app"] {
+  width: min(var(--app-width), 100%);
+  max-height: 100vh;
+  margin-inline: auto;
+  overflow: auto;
+  border: var(--border-width) solid var(--color-border-strong);
+  border-bottom: 0;
+  border-radius: var(--radius-surface) var(--radius-surface) 0 0;
+  background: var(--color-background);
+}
+

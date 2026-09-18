@@ -1,0 +1,35 @@
+.button {
+  min-height: 40px;
+  padding: var(--space-2) var(--space-4);
+  border: var(--border-width) solid var(--color-text);
+  border-radius: var(--radius-control);
+  background: var(--color-text);
+  color: var(--color-background);
+  font-weight: 600;
+}
+
+.button--secondary,
+.button--quiet {
+  background: var(--color-background);
+  color: var(--color-text);
+}
+
+.button--secondary {
+  border-color: var(--color-border-strong);
+}
+
+.button--quiet {
+  border-color: transparent;
+}
+
+.button:disabled {
+  border-color: var(--color-disabled);
+  background: var(--color-surface-muted);
+  color: var(--color-disabled);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+
