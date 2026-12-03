@@ -16,12 +16,9 @@
 
 .feedback-toast {
   position: fixed;
-  top: 50%;
-  left: 50%;
   z-index: 20;
   width: min(calc(100% - 40px), 360px);
   padding: var(--space-3) var(--space-4);
-  transform: translate(-50%, -50%);
   border: var(--border-width) solid var(--color-text);
   border-radius: var(--radius-control);
   background: var(--color-text);
@@ -30,3 +27,13 @@
   text-align: center;
 }
 
+.feedback-toast[data-platform="app"] {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.feedback-toast[data-platform="web"] {
+  right: 32px;
+  bottom: 32px;
+}

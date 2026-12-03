@@ -11,12 +11,14 @@ export const DEFAULT_PET = {
 export const DEFAULT_GUARDIAN = {
   id: "guardian-kang-somin",
   name: "강소민",
+  pets: [DEFAULT_PET],
   memberships: [
     {
       id: "default-member-1",
       guardianId: "guardian-kang-somin",
       businessId: DEFAULT_BUSINESS.id,
       businessName: DEFAULT_BUSINESS.name,
+      connectedOn: "2026-12-03",
       petIds: [DEFAULT_PET.id],
     },
   ],
@@ -27,4 +29,3 @@ export const DEFAULT_ACTIVE_MEMBERSHIP_ID = "default-member-1";
 export function getMembership(guardian, membershipId) {
   return guardian.memberships.find((membership) => membership.id === membershipId) || null;
 }
-

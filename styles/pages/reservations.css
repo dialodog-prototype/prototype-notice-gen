@@ -1,0 +1,217 @@
+.reservation-shell {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: calc(58px + env(safe-area-inset-bottom));
+}
+
+.reservation-content {
+  flex: 1;
+  padding: var(--space-4);
+}
+
+.reservation-notice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 46px;
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-surface);
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.reservation-notice__label {
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.reservation-notice__title {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reservation-month {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 var(--space-2);
+}
+
+.reservation-month h2 {
+  min-width: 8ch;
+  font-size: 24px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.reservation-month__button {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 0;
+  background: transparent;
+}
+
+.reservation-chevron {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-top: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.reservation-month__button:first-child .reservation-chevron {
+  transform: rotate(-135deg);
+}
+
+.reservation-weekdays,
+.reservation-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  justify-items: center;
+}
+
+.reservation-weekdays {
+  margin-bottom: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+.reservation-day {
+  display: grid;
+  width: 100%;
+  min-height: 44px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  font-size: 16px;
+}
+
+.reservation-day[data-state="selected"] {
+  width: min(100%, 44px);
+  background: var(--color-text);
+  color: var(--color-background);
+  font-weight: 700;
+}
+
+.reservation-day[aria-current="date"]:not([aria-pressed="true"]) {
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.reservation-date,
+.reservation-empty {
+  text-align: center;
+}
+
+.reservation-date {
+  margin-top: var(--space-5);
+  font-size: 18px;
+}
+
+.reservation-empty {
+  margin-top: var(--space-6);
+  color: var(--color-text-muted);
+}
+
+.reservation-fab {
+  display: flex;
+  align-items: center;
+  align-self: flex-end;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 44%;
+  min-height: 52px;
+  margin: var(--space-4);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-surface);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.booking-overview {
+  width: min(calc(var(--app-width) - 24px), calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-surface);
+  background: var(--color-background);
+  color: var(--color-text);
+  overflow: auto;
+}
+
+.booking-overview::backdrop {
+  background: var(--color-backdrop);
+}
+
+.booking-overview__close {
+  display: block;
+  margin-left: auto;
+  font-size: 20px;
+}
+
+.booking-overview__check {
+  display: grid;
+  width: 56px;
+  height: 56px;
+  margin: 0 auto var(--space-3);
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-surface-muted);
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.booking-overview h2 {
+  font-size: 21px;
+  text-align: center;
+}
+
+.booking-overview__summary {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-4) 0;
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-surface);
+}
+
+.booking-overview__summary > div {
+  display: grid;
+  grid-template-columns: 6em minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.booking-overview__summary dt {
+  color: var(--color-text-muted);
+}
+
+.booking-overview__summary dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.booking-overview__dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+}
+
+.booking-overview__confirm {
+  width: 100%;
+  margin-top: var(--space-4);
+}

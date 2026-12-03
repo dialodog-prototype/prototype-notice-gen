@@ -4,26 +4,23 @@ import {
   getMembership,
 } from "../../shared/constants/default-guardian.js";
 import { readNoticeCollection } from "../../shared/storage/notice-storage.js";
+import { createToastController } from "../../shared/components/toast.js";
 import {
   listPendingNoticePushNotifications,
   markNoticePushOpened,
 } from "../../shared/storage/notice-push-storage.js";
 
-export function createNoticeState(screen = "news-home", selectedId = "") {
+export function createNoticeState(screen = "app-more", selectedId = "") {
   const state = {
-    screen,
     selectedId,
-    newsTypeMenuOpen: false,
     guardian: DEFAULT_GUARDIAN,
     activeMembershipId: DEFAULT_ACTIVE_MEMBERSHIP_ID,
     notices: [],
+    searchKeyword: "",
     storageError: "",
-    accessStatus: "",
     modal: "",
     photoIndex: 0,
-    toastMessage: "",
-    toastTimer: null,
-    pushNotifications: [],
+    toast: createToastController(),
     visiblePushNotifications: [],
     pushStorageError: "",
     pushDismissTimer: null,
@@ -42,7 +39,6 @@ export function createNoticeState(screen = "news-home", selectedId = "") {
       state.pushDismissTimer = null;
     }
     const result = listPendingNoticePushNotifications(state.activeMembershipId);
-    state.pushNotifications = result.notifications;
     state.visiblePushNotifications = result.notifications;
     state.pushStorageError = result.ok ? "" : "푸시 알림을 불러오지 못했습니다.";
     return result;
@@ -53,6 +49,8 @@ export function createNoticeState(screen = "news-home", selectedId = "") {
   state.openPushNotification = (notificationId) => {
     const result = markNoticePushOpened(notificationId);
     if (!result.ok) {
+      clearTimeout(state.pushDismissTimer);
+      state.pushDismissTimer = null;
       state.pushStorageError = "푸시 알림을 열람 처리하지 못했습니다.";
       return result;
     }
@@ -60,6 +58,6 @@ export function createNoticeState(screen = "news-home", selectedId = "") {
     return result;
   };
   state.refresh();
-  state.refreshPushNotifications();
+  if (screen === "reservation-home") state.refreshPushNotifications();
   return state;
 }

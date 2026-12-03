@@ -20,12 +20,14 @@
 
 ## Read Before Changing
 
+Before changing product behavior or user-facing copy, consult the existing feature specs and linked policies for the affected user type and platform in [dialodog-policy-and-feature-docs](https://github.com/1965kickcrab/dialodog-policy-and-feature-docs). Establish how the current feature works before implementing the change. Use the revision already recorded for the task in [docs/current-spec-baseline.md](docs/current-spec-baseline.md), if present, or pin the repository's `main` to a commit.
+
 | Change | Required references |
 |---|---|
 | HTML entrypoint, route, renderer, App screen, overlay, DOM hook | [docs/ui-rules.md](docs/ui-rules.md) |
 | State, service, storage, membership, read receipt, latest-data handling | [docs/business-rules.md](docs/business-rules.md) |
 | CSS, layout, reusable visual component | [docs/style-rules.md](docs/style-rules.md) |
 | Any implementation change before handoff | [docs/validation.md](docs/validation.md) |
+| Current-service evidence, task requirements, behavior coverage | [docs/current-spec-baseline.md](docs/current-spec-baseline.md) |
 
 Read every applicable reference when a change crosses categories.
-
