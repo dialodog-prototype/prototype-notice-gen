@@ -44,7 +44,7 @@
 ## Daycare booking overview
 
 - The daycare booking route opens a simulated successful result using the active membership's business and matching pet records. The preview writes no reservation or pass usage data.
-- The reservation home supplies its selected date. The route accepts repeated `date` parameters for previewing multiple attendance dates, keeps up to ten distinct calendar dates, and uses today when no valid date is supplied. All pets share the same dates. The first valid supplied date is used when returning to Reservations.
+- The reservation home supplies its selected date. The default preview shows two pets (adds preview pet `초코` when there is one linked pet) and ten consecutive dates starting at the selected date, or today when no valid date is supplied. Explicit multi-date previews accept up to ten distinct calendar dates. All pets share the same dates. The first valid supplied date is used when returning to Reservations.
 - The popup's notice line shares the Reservations unread query and rendering. The detail visit records the actual read as usual. Returning to the overview preserves the dates and refreshes the notice.
 
 ## Read processing

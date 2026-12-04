@@ -62,7 +62,7 @@ project/
 
 ## Overlay contract
 
-- `booking-overview` is a native modal dialog hosted inside the App screen `daycare-booking`. It contains a check icon, the visible success title `예약이 완료되었어요`, the business name, pet names, a shared list of attendance dates, and the same latest unread notice line as Reservations when available.
+- `booking-overview` is a full-screen native modal dialog hosted inside the App screen `daycare-booking`. The content scrolls above the Confirm button, which stays at the bottom of the viewport. The dialog contains a check icon, the visible success title `예약이 완료되었어요`, the business name, pet names, a shared list of attendance dates, and the same latest unread notice line as Reservations when available.
 - The dialog declares its host, accessible title, and modal state. Native modal focus isolates the host content until confirmation, close, or Escape returns to Reservations.
 
 - `notice-photo-viewer` is a full-height App bottom sheet hosted directly by `notice-detail`.

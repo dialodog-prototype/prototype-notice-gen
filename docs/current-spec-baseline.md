@@ -35,6 +35,15 @@
 
 ## Change history
 
+### Booking overview Confirm placement
+
+- Confirm stays at the bottom of the viewport while the overview content scrolls independently.
+- PASS: 76 isolated Chrome assertions across all five App routes. At 390 × 230, the Confirm button retained its bounds during scrolling and the latest notice remained reachable above it. Confirm stayed bottom-aligned at 390 × 780 and centered at 1280 × 720. Confirm, Close, and Escape returned to the selected date. The Reservations push regression and static validation passed.
+
+### Full-screen booking preview
+
+- The booking overview fills the viewport. Its default preview shows two pets and ten consecutive dates starting from the selected day. Verified the full viewport bounds and the preview data in Chrome at 390 × 780.
+
 ### Company notices shortcut area
 
 - Moved the company notices row into the shortcut area, where it spans the four columns beneath the shortcut tiles. The ordinary More menu starts with FAQ.

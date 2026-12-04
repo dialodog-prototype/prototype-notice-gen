@@ -7,6 +7,7 @@ const attendanceDate = new Intl.DateTimeFormat("ko-KR", { month: "long", day: "n
 export function createDaycareBookingScreen(state, dates) {
   const membership = state.membership();
   const pets = state.guardian.pets.filter((pet) => membership?.petIds.includes(pet.id));
+  if (pets.length === 1) pets.push({ name: "초코" });
   const home = "./?date=" + dates[0];
   const returnHome = () => window.location.replace(home);
   const target = { dataTargetScreen: "reservation-home" };
@@ -50,11 +51,13 @@ export function createDaycareBookingScreen(state, dates) {
     dataHostScreen: "daycare-booking",
     dataState: hasBooking ? "success" : "error",
   }, [
-    close,
-    hasBooking ? el("span", { className: "booking-overview__check", ariaHidden: "true", text: "✓" }) : null,
-    el("h2", { id: "booking-overview-title", text: hasBooking ? "예약이 완료되었어요" : "예약 개요를 표시할 수 없습니다." }),
-    summary,
-    hasBooking ? noticeArea : null,
+    el("div", { className: "booking-overview__content" }, [
+      close,
+      hasBooking ? el("span", { className: "booking-overview__check", ariaHidden: "true", text: "✓" }) : null,
+      el("h2", { id: "booking-overview-title", text: hasBooking ? "예약이 완료되었어요" : "예약 개요를 표시할 수 없습니다." }),
+      summary,
+      hasBooking ? noticeArea : null,
+    ]),
     confirm,
   ]);
   dialog.addEventListener("cancel", (event) => {

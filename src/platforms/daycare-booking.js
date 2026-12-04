@@ -8,6 +8,13 @@ const state = createNoticeState("daycare-booking");
 const query = new URLSearchParams(window.location.search);
 const dates = [...new Set(query.getAll("date").filter(dateFromKey))].slice(0, 10);
 if (!dates.length) dates.push(dateKey(new Date()));
+if (dates.length === 1) {
+  const day = dateFromKey(dates[0]);
+  while (dates.length < 10) {
+    day.setDate(day.getDate() + 1);
+    dates.push(dateKey(day));
+  }
+}
 
 const { screen, dialog, renderNotice } = createDaycareBookingScreen(state, dates);
 root.replaceChildren(screen);
