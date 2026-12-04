@@ -22,7 +22,8 @@
 - Only `sent` notices are visible.
 - Published notices have a title. Render the stored title and leave absent body content blank.
 - A visible notice belongs to a business connected to the guardian.
-- When `recipientMemberIds` is non-empty, it must include the guardian's membership ID for that business.
+- A notice registered before the current membership's connection day is visible even if the guardian's membership ID is absent from the original recipient list. Use midnight in Korea time as the boundary. A notice remains accessible only while the guardian is connected to the business.
+- In all other cases, a non-empty `recipientMemberIds` must include the guardian's membership ID for that business. Pre-connection access requires a usable registration timestamp and a valid connection calendar date.
 - Legacy biz notices without `businessId` belong to `default-business-1`.
 - Legacy biz notices without `recipientMemberIds` are business-wide notices.
 - The current UI has no business filter.
@@ -35,6 +36,7 @@
 - Trim leading/trailing query whitespace and ignore letter case. Empty or whitespace-only input shows all visible notices.
 - Search never changes read receipts or unread badge counts. No business filter is included in this draft.
 - Distinguish no received notices, no search matches, and storage load failure. The reset button appears when the input contains text, clears it, restores the unfiltered list, and returns focus to the input.
+- The App's detail Back action opens the notice list with an empty search field when returning from a list entry.
 
 ## Latest unread notice on Reservations
 
@@ -45,7 +47,7 @@
 
 ## Daycare booking overview
 
-- The daycare booking route opens a simulated successful result using the active membership's business and matching pet records. The preview writes no reservation or pass usage data.
+- A successful daycare booking opens the full-screen reservation overview. The prototype simulates this result using the active membership's business and matching pet records. The preview writes no reservation or pass usage data.
 - The reservation home supplies its selected date. The default preview shows two pets (adds preview pet `초코` when there is one linked pet) and ten consecutive dates starting at the selected date, or today when no valid date is supplied. Explicit multi-date previews accept up to ten distinct calendar dates. All pets share the same dates. The first valid supplied date is used when returning to Reservations.
 - The popup's notice line shares the Reservations unread query across all connected businesses. The detail visit records the actual read as usual. Returning to the overview preserves the dates and refreshes the notice.
 
@@ -58,7 +60,7 @@
 - Immediately before writing, reread the latest collection from storage.
 - Store the first actual read timestamp at `readAtByMemberId[membershipId]`. Preserve it on repeat visits.
 - Read processing is idempotent and preserves notice content `updatedAt`, so a read receipt is not treated as a content edit.
-- A missing, unsent, wrong-business, or wrong-recipient notice is not mutated.
+- Write a receipt only for a notice that passes the current visibility rules.
 - A missing or inaccessible notice displays `확인할 수 없는 공지입니다.`. Notice and push load failures and push-open write failures display the shared unknown-error message.
 - Read-receipt write failure is logged. The detail remains visible and the failure does not fabricate a successful read state.
 
