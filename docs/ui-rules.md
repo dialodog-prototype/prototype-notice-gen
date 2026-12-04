@@ -59,7 +59,7 @@ project/
 - Reservations identifies the screen through the document title, selected tab, and accessible main landmark. Its body follows the reference layout without a visible screen title.
 - Reference service announcements and unrelated controls are shown as unavailable.
 - The unread notice count aggregates visible unread notices across all connected businesses. It appears on the company notices menu row only when the count is positive. Bottom navigation tabs have no notice badges.
-- The notice list shows notices by newest registration time and displays the registration date on each row. Its labeled title/body keyword search has live results and a distinct search-empty state. The reset button appears while the input contains text. It clears the input, restores all visible notices, and returns focus to the input. Notice storage changes, storage clears, and browser history restores refresh only the results, preserving the search input and its focus. The input supports Korean IME composition. No business filter is shown.
+- The notice list shows notices by newest registration time and displays the registration date on each row. Its labeled title/body keyword search has live results and a distinct search-empty state. The X reset button appears inside the trailing edge of the search field while the input contains text. It clears the input, restores all visible notices, and returns focus to the input. Notice storage changes, storage clears, and browser history restores refresh only the results, preserving the search input and its focus. The input supports Korean IME composition. No business filter is shown.
 
 ## Overlay contract
 
