@@ -45,7 +45,8 @@ project/
 | `booking-overview` (App dialog) | `daycare-booking` | Confirm, close, or Escape returns to the original selected date on `reservation-home`; the notice line opens `notice-detail` |
 | `notice-list` (App) | `app-more` | Back opens `app-more`; rows open `notice-detail` |
 | `notice-detail` (App) | `notice-list` | Back returns to the selected date on `reservation-home` for the calendar notice or to `daycare-booking` for the overview notice. Other entries return to `notice-list`. Photo buttons open `notice-photo-viewer` |
-| `notice-photo-viewer` (App bottom sheet) | `notice-detail` | Close returns focus to the photo button; previous/next change the active photo; save downloads the active photo |
+| `notice-photo-viewer` (App bottom sheet) | `notice-detail` | Close returns focus to the photo button; previous/next change the active photo; Save opens the photo save options |
+| `notice-photo-save-options` (App bottom sheet) | `notice-photo-viewer` | Save this photo, save all viewable photos, or close; the viewer stays on the current photo |
 
 - The viewer's DOM is inside its declared screen host. While open, background content is inert and keyboard focus stays inside the viewer. Escape closes it.
 
@@ -54,11 +55,11 @@ project/
 - Render exactly one product root with literal `data-platform="app"`.
 - This prototype has no Web branch and no responsive platform switch.
 - Reservations and More are top-level tabs. The `알림장` button remains visible in the bottom navigation in a disabled state. More displays `다이얼독에 문의` as the fourth shortcut tile and `업체 공지사항` as a full-width row beneath the tiles within the same shortcut area. The ordinary menu rows are `자주 묻는 질문` and `공지사항 & 새소식`, in that order.
-- Reservations displays one link to the newest unread notice by registration time above the calendar. It hides the notice strip when there are no unread notices. The reservation button uses the selected date to open the daycare booking preview.
+- Reservations displays one link above the calendar to the newest unread notice across all connected businesses. It hides the notice strip when there are no unread notices. The reservation button uses the selected date to open the daycare booking preview.
 - Reservations identifies the screen through the document title, selected tab, and accessible main landmark. Its body follows the reference layout without a visible screen title.
 - Reference service announcements and unrelated controls are shown as unavailable.
-- The unread notice count appears on the company notices menu row only when the active membership has unread visible notices. Bottom navigation tabs have no notice badges.
-- The notice list shows notices by newest registration time and displays the registration date on each row. Its labeled title/body keyword search has live results and a distinct search-empty state. There is no separate reset button; clearing the input restores all visible notices. Updating results retains input focus and supports Korean IME composition. No business filter is shown.
+- The unread notice count aggregates visible unread notices across all connected businesses. It appears on the company notices menu row only when the count is positive. Bottom navigation tabs have no notice badges.
+- The notice list shows notices by newest registration time and displays the registration date on each row. Its labeled title/body keyword search has live results and a distinct search-empty state. The reset button appears while the input contains text. It clears the input, restores all visible notices, and returns focus to the input. Notice storage changes, storage clears, and browser history restores refresh only the results, preserving the search input and its focus. The input supports Korean IME composition. No business filter is shown.
 
 ## Overlay contract
 
@@ -67,18 +68,18 @@ project/
 
 - `notice-photo-viewer` is a full-height App bottom sheet hosted directly by `notice-detail`.
 - It keeps `role="dialog"`, `aria-modal="true"`, `data-modal`, `data-platform="app"`, and `data-host-screen="notice-detail"`.
-- The viewer supports close, previous, next, and save for the active photo.
+- The viewer supports close, previous, next, and a Save button that opens the action sheet with `이 사진만 저장`, `모두 저장`, and `닫기`. While the sheet is open, keyboard focus stays in the sheet. Dismissing it returns focus to Save.
 - The viewer has the visible title `사진 보기`, referenced by `aria-labelledby`.
 - Notice renderers own feedback copy; `src/shared/components/toast.js` owns the shared toast UI, accessibility, display, and dismissal timing.
 
 ## In-app push overlay
 
 - Notice pushes overlay the upper part of the default `reservation-home` screen without moving ordinary page content.
-- Render every pending push addressed to the active membership at once, newest `sentAt` first.
+- Render one pending push addressed to a connected membership at a time, ordered by newest `sentAt` and then newest delivery registration.
 - Each card shows the `다이얼독 로고` icon text, app name, sent time, stored notice title, and stored notice body.
 - A card declares `data-action="open-notice-push"`, targets `notice-detail`, and owns its `noticePushNotification` entity ID.
-- Clicking a card first stores its `openedAt`; only after that write succeeds does the app perform a real document transition to the matching `notice-detail` screen.
-- The overlay automatically disappears after 5 seconds without changing any delivery's `openedAt`. An unopened delivery is eligible to appear again on the next app entry.
+- Clicking a card verifies that its linked notice is still visible to the guardian through a connected membership before writing `openedAt` and navigating to `notice-detail`. If the notice is missing or inaccessible, Reservations shows the shared App toast `확인할 수 없는 공지입니다.`.
+- After 3 seconds, the current card gives way to the next queued card without changing `openedAt`. An unopened delivery is eligible to appear again on the next app entry.
 - The prototype does not request browser notification permission and does not use the browser Notification API.
 
 ## Semantic DOM contract

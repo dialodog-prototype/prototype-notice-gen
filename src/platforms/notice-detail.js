@@ -19,9 +19,9 @@ const backTarget = destinations.has(from)
   ? { screen: from, ...destinations.get(from) }
   : { screen: "notice-list", href: "notice-list.html", label: "업체 공지사항 목록으로" };
 
-const readResult = markNoticeRead(noticeId, state.membership());
+const readResult = markNoticeRead(noticeId, state.guardian.memberships);
 state.notices = readResult.notices;
-state.storageError = readResult.status === "storage-error" ? readResult.message : "";
+state.storageError = readResult.status === "load-error" ? readResult.message : "";
 
 function render() {
   renderNoticeDetail(root, state, render, backTarget);

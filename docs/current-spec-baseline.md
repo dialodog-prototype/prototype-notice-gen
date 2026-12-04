@@ -35,6 +35,27 @@
 
 ## Change history
 
+### Notice search, feedback, and photo saving
+
+- The user confirmed a conditional search reset, second-precision notice ordering, original published titles, blank missing bodies, shared access and unknown-error messages, and a three-second push banner. Read-receipt write failures are logged without a notice detail error message.
+- Photo Save opens an App action sheet for the current photo, all viewable photos, or close. The prototype shows the resulting success or error toast when handing the files to browser downloads. Browser verification is user-run.
+
+### Multi-business notices and registration order
+
+- The confirmed guardian scope covers every connected business. List, search, unread badge, both latest unread notice areas, and the push queue use that scope. Access and read receipts still resolve through the notice's own business membership.
+- Product registration and push dispatch timestamps come from the server. Equal timestamps use newest registration first. The prototype preserves the business producer's prepend order for notices and append order for push deliveries. Detail and viewer preserve attachment registration order.
+- PASS: 26 isolated Chrome assertions across all five App routes, including two-business visibility, permission and connection-date boundaries, tied timestamps, receipt ownership, sequential push display, and photo order. Temporary verification files were cleaned up.
+
+### Unavailable notice push toast
+
+- A deleted or inaccessible linked notice shows the same centered toast, `확인할 수 없는 공지입니다.`, on Reservations. The delivery stays unopened and the queue proceeds on its existing timeout.
+- PASS: 14 targeted isolated Chrome assertions, including both toast paths, placement, dismissal, and push receipt behavior. The 76 existing Chrome assertions and static validation also passed.
+
+### Notice review follow-up
+
+- Queue push cards newest first and show each for five seconds. Validate the current notice's access before recording a push opening. Refresh notice-list results in place on storage changes and history restores. Use the same Korea-time business registration date in the list and detail. Restore photo focus to the original thumbnail.
+- PASS: 76 existing isolated Chrome assertions and 12 targeted assertions covering sequential pushes, deleted and inaccessible notice targets, failed writes and retry, shared registration dates, photo focus, storage changes and clears, and the persisted pageshow handler.
+
 ### Booking overview Confirm placement
 
 - Confirm stays at the bottom of the viewport while the overview content scrolls independently.

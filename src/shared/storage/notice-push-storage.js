@@ -50,19 +50,20 @@ export function updateNoticePushNotification(notificationId, changes) {
   }
 }
 
-export function listPendingNoticePushNotifications(recipientId) {
+export function listPendingNoticePushNotifications(recipientIds) {
   const result = readNoticePushNotifications();
+  const recipients = new Set(recipientIds);
+  const notifications = result.notifications.filter((record) =>
+    record.notificationType === "notice" && recipients.has(record.recipientId) && record.openedAt === null);
+  // The business prototype appends new deliveries. Reverse before the stable sort to break timestamp ties.
+  notifications.reverse().sort((left, right) => {
+    const rightTime = Date.parse(right.sentAt) || 0;
+    const leftTime = Date.parse(left.sentAt) || 0;
+    return rightTime - leftTime;
+  });
   return {
     ok: result.ok,
-    notifications: result.notifications.filter((record) => (
-      record.notificationType === "notice"
-      && record.recipientId === recipientId
-      && record.openedAt === null
-    )).sort((left, right) => {
-      const rightTime = Date.parse(right.sentAt) || 0;
-      const leftTime = Date.parse(left.sentAt) || 0;
-      return rightTime - leftTime;
-    }),
+    notifications,
   };
 }
 

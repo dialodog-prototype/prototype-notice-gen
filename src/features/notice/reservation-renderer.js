@@ -1,4 +1,5 @@
 import { createAppNavigation } from "../../shared/components/app-navigation.js";
+import { createToast } from "../../shared/components/toast.js";
 import { action, el } from "../../shared/utils/dom.js";
 import { dateFromKey, dateKey } from "../../shared/utils/calendar-date.js";
 import { createLatestUnreadNoticeLink, createNoticePushOverlay } from "./notice-renderer.js";
@@ -13,6 +14,7 @@ export function createReservationScreen(state, initialDate) {
   const calendar = el("section", { dataArea: "reservationCalendar", ariaLabel: "예약 달력" });
   const dateHeading = el("h2", { className: "reservation-date", ariaLive: "polite" });
   const pushHost = el("div");
+  const toastHost = el("div");
   const navigation = createAppNavigation("reservation-home");
   const booking = el("a", {
     className: "reservation-fab",
@@ -38,11 +40,17 @@ export function createReservationScreen(state, initialDate) {
     booking,
     navigation,
     pushHost,
+    toastHost,
   ]);
 
   function renderPush() {
-    const overlay = createNoticePushOverlay(state, renderPush);
+    const overlay = createNoticePushOverlay(state, renderPush, renderToast);
     pushHost.replaceChildren(...(overlay ? [overlay] : []));
+  }
+
+  function renderToast() {
+    const toast = createToast(state.toast.message, { platform: "app", area: "noticeFeedback" });
+    toastHost.replaceChildren(...(toast ? [toast] : []));
   }
 
   function renderNotice() {

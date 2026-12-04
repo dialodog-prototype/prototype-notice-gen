@@ -1,9 +1,12 @@
 import { action, el } from "../../shared/utils/dom.js";
 import { createToast } from "../../shared/components/toast.js";
+import { UNAVAILABLE_NOTICE, UNKNOWN_NOTICE_ERROR } from "../../shared/constants/notice-messages.js";
 import {
   findLatestUnreadNotice,
+  findNoticeMembership,
   isNoticeRead,
   listVisibleNotices,
+  registrationTime,
   resolveNoticeAccess,
 } from "../../shared/services/notice-query-service.js";
 
@@ -11,7 +14,7 @@ export function createLatestUnreadNoticeLink(state, from, dates) {
   if (state.storageError) {
     return el("p", { className: "error-state", dataState: "error", role: "status", text: state.storageError });
   }
-  const notice = findLatestUnreadNotice(state.notices, state.membership());
+  const notice = findLatestUnreadNotice(state.notices, state.guardian.memberships);
   if (!notice) return null;
 
   const query = new URLSearchParams({ id: notice.id, from });
@@ -26,15 +29,22 @@ export function createLatestUnreadNoticeLink(state, from, dates) {
     dataState: "unread",
   }, [
     el("span", { className: "reservation-notice__label", text: "최신 공지" }),
-    el("span", { className: "reservation-notice__title", dataField: "title", text: notice.title || "제목 없음" }),
+    el("span", { className: "reservation-notice__title", dataField: "title", text: notice.title }),
     el("span", { className: "reservation-chevron", ariaHidden: "true" }),
   ]);
 }
 
-function formatDate(value, timeZone) {
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return "날짜 정보 없음";
-  return new Intl.DateTimeFormat("ko-KR", { timeZone, year: "numeric", month: "long", day: "numeric" }).format(date);
+const registrationDateFormat = new Intl.DateTimeFormat("ko-KR", {
+  timeZone: "Asia/Seoul", year: "numeric", month: "long", day: "numeric",
+});
+
+function createRegistrationDate(notice, attributes = {}) {
+  const timestamp = registrationTime(notice);
+  return el(timestamp === null ? "span" : "time", {
+    ...attributes,
+    dateTime: timestamp === null ? null : notice.createdAt,
+    text: timestamp === null ? "날짜 정보 없음" : registrationDateFormat.format(timestamp),
+  });
 }
 
 function truncateText(value, limit = 20) {
@@ -61,11 +71,8 @@ export function createUnreadNoticeBadge(count) {
   });
 }
 
-function errorState(title, description, area) {
-  return el("section", { className: "error-state", dataArea: area, dataState: "error" }, [
-    el("strong", { text: title }),
-    el("span", { text: description }),
-  ]);
+function errorState(message, area) {
+  return el("p", { className: "error-state", dataArea: area, dataState: "error", role: "status", text: message });
 }
 
 function formatPushTime(value) {
@@ -79,9 +86,9 @@ function formatPushTime(value) {
   return new Intl.DateTimeFormat("ko-KR", { month: "numeric", day: "numeric" }).format(sentAt);
 }
 
-export function createNoticePushOverlay(state, render) {
-  const notifications = state.visiblePushNotifications || [];
-  if (!notifications.length && !state.pushStorageError) return null;
+export function createNoticePushOverlay(state, render, renderToast) {
+  const notification = state.pendingPushNotifications[0];
+  if (!notification && !state.pushStorageError) return null;
   const overlay = el("section", {
     className: "notice-push-overlay",
     dataArea: "noticePushOverlay",
@@ -89,53 +96,58 @@ export function createNoticePushOverlay(state, render) {
     dataState: state.pushStorageError ? "error" : "unopened",
     ariaLabel: "공지 푸시 알림",
   });
-  if (state.pushStorageError) {
-    overlay.append(el("p", { className: "notice-push-overlay__error", role: "alert", dataArea: "noticePushError", text: state.pushStorageError }));
+  function showError(message) {
+    overlay.dataset.state = "error";
+    const existing = overlay.querySelector('[data-area="noticePushError"]');
+    if (existing) existing.textContent = message;
+    else overlay.prepend(el("p", { className: "notice-push-overlay__error", role: "alert", dataArea: "noticePushError", text: message }));
   }
-  if (!notifications.length) return overlay;
+  if (state.pushStorageError) showError(state.pushStorageError);
+  if (!notification) return overlay;
   if (!state.pushDismissTimer && !state.pushStorageError) {
     state.pushDismissTimer = setTimeout(() => {
       state.pushDismissTimer = null;
-      state.dismissVisiblePushNotifications();
+      state.dismissCurrentPushNotification();
       render();
-    }, 5000);
+    }, 3000);
   }
-  overlay.append(el("ul", { className: "notice-push-overlay__list" }, notifications.map((notification) => {
-    const noticeId = notification.metadata?.noticeId || "";
-    const open = action(null, "open-notice-push", () => {
-      if (!noticeId) {
-        clearTimeout(state.pushDismissTimer);
-        state.pushDismissTimer = null;
-        state.pushStorageError = "연결된 공지사항을 찾을 수 없습니다.";
-        render();
-        return;
-      }
-      const result = state.openPushNotification(notification.id);
-      if (!result.ok) {
-        render();
-        return;
-      }
-      openNoticeDetail(noticeId);
-    }, {
-      className: "notice-push-card",
-      dataTargetScreen: "notice-detail",
-      dataEntity: "noticePushNotification",
-      dataEntityId: notification.id,
-      dataState: "unopened",
-      ariaLabel: `${notification.title || "제목 없음"} 푸시 알림 열기`,
-    }, [
-      el("span", { className: "notice-push-card__icon", text: "다이얼독 로고", ariaHidden: "true" }),
-      el("span", { className: "notice-push-card__content" }, [
-        el("span", { className: "notice-push-card__meta" }, [
-          el("strong", { text: "다이얼독" }),
-          el("time", { dateTime: notification.sentAt, text: formatPushTime(notification.sentAt), dataArea: "noticePushSentAt" }),
-        ]),
-        el("strong", { className: "notice-push-card__title", text: notification.title || "제목 없음", dataArea: "noticePushTitle", dataField: "title", dataValueSource: "snapshot" }),
-        el("span", { className: "notice-push-card__body", text: notification.body || "내용이 없습니다.", dataArea: "noticePushBody", dataField: "body", dataValueSource: "snapshot" }),
+  const noticeId = notification.metadata?.noticeId || "";
+const open = action(null, "open-notice-push", () => {
+    const latest = state.refresh();
+    if (!latest.ok) {
+      showError(latest.message);
+      return;
+    }
+    const { status } = resolveNoticeAccess(latest.notices, noticeId, state.guardian.memberships);
+    if (!noticeId || status !== "ok") {
+      showToast(state, renderToast, UNAVAILABLE_NOTICE);
+      return;
+    }
+    const result = state.openPushNotification(notification.id);
+    if (!result.ok) {
+      render();
+      return;
+    }
+    openNoticeDetail(noticeId);
+  }, {
+    className: "notice-push-card",
+    dataTargetScreen: "notice-detail",
+    dataEntity: "noticePushNotification",
+    dataEntityId: notification.id,
+    dataState: "unopened",
+    ariaLabel: `${notification.title} 푸시 알림 열기`,
+  }, [
+    el("span", { className: "notice-push-card__icon", text: "다이얼독 로고", ariaHidden: "true" }),
+    el("span", { className: "notice-push-card__content" }, [
+      el("span", { className: "notice-push-card__meta" }, [
+        el("strong", { text: "다이얼독" }),
+        el("time", { dateTime: notification.sentAt, text: formatPushTime(notification.sentAt), dataArea: "noticePushSentAt" }),
       ]),
+      el("strong", { className: "notice-push-card__title", text: notification.title, dataArea: "noticePushTitle", dataField: "title", dataValueSource: "snapshot" }),
+      el("span", { className: "notice-push-card__body", text: notification.body, dataArea: "noticePushBody", dataField: "body", dataValueSource: "snapshot" }),
+    ]),
     ]);
-    return el("li", {}, [open]);
-  })));
+  overlay.append(open);
   return overlay;
 }
 
@@ -149,8 +161,8 @@ function openNoticeDetail(noticeId) {
 }
 
 function createNoticeList(state) {
-  const membership = state.membership();
-  const notices = listVisibleNotices(state.notices, membership, state.searchKeyword);
+  const memberships = state.guardian.memberships;
+  const notices = listVisibleNotices(state.notices, memberships, state.searchKeyword);
   if (!notices.length) {
     const searching = Boolean(state.searchKeyword.trim());
     return el("section", { className: "empty-state", dataArea: searching ? "noticeSearchEmptyState" : "noticeEmptyState", dataState: "empty" }, [
@@ -159,11 +171,11 @@ function createNoticeList(state) {
   }
 
   return el("ul", { className: "notice-list", dataArea: "noticeRecords" }, notices.map((notice) => {
+    const membership = findNoticeMembership(notice, memberships);
     const readState = isNoticeRead(notice, membership) ? "read" : "unread";
     const coverPhoto = notice.photos?.[0];
     const hasCoverPhoto = Boolean(coverPhoto?.previewUrl);
-    const registrationDate = Number.isFinite(Date.parse(notice.createdAt)) ? notice.createdAt : null;
-    const title = el("strong", { text: notice.title || "제목 없음" });
+    const title = el("strong", { text: notice.title });
     const businessName = notice.businessName || membership.businessName;
     const business = el("span", {
       text: hasCoverPhoto ? businessName : `(${businessName})`,
@@ -176,12 +188,10 @@ function createNoticeList(state) {
       dataEntityId: notice.id,
       dataState: readState,
       dataHasCoverPhoto: hasCoverPhoto,
-      ariaLabel: `${notice.title || "제목 없음"} 공지 상세보기`,
+      ariaLabel: `${notice.title} 공지 상세보기`,
     }, [
-      el(registrationDate ? "time" : "span", {
+      createRegistrationDate(notice, {
         className: "notice-card__date",
-        dateTime: registrationDate,
-        text: registrationDate ? formatDate(registrationDate, "Asia/Seoul") : "날짜 정보 없음",
         dataArea: "noticeRecordDate",
       }),
       el("div", { className: "notice-card__heading", dataArea: "noticeRecordHeading" },
@@ -204,7 +214,7 @@ export function createNoticeListScreen(state) {
   });
   const results = el("div", { dataArea: "noticeSearchResults", ariaLive: "polite" });
   const updateResults = () => results.replaceChildren(state.storageError
-    ? errorState("공지사항을 불러오지 못했습니다.", "잠시 후 다시 확인해 주세요.", "noticeLoadError")
+    ? errorState(state.storageError, "noticeLoadError")
     : createNoticeList(state));
   const input = el("input", {
     id: "notice-search",
@@ -214,17 +224,24 @@ export function createNoticeListScreen(state) {
     dataAction: "search-notices",
     ariaLabel: "공지사항 제목 또는 본문 검색",
   });
-  input.addEventListener("input", () => {
+  const clear = action("초기화", "clear-notice-search", () => {
+    input.value = "";
+    updateSearch();
+    input.focus();
+  }, { className: "button button--secondary", hidden: !input.value });
+  function updateSearch() {
     state.searchKeyword = input.value;
+    clear.hidden = !input.value;
     updateResults();
-  });
-  const search = el("form", { className: "notice-search", role: "search", dataArea: "noticeSearch", ariaLabel: "공지사항 검색" }, [input]);
+  }
+  input.addEventListener("input", updateSearch);
+  const search = el("form", { className: "notice-search", role: "search", dataArea: "noticeSearch", ariaLabel: "공지사항 검색" }, [input, clear]);
   search.addEventListener("submit", (event) => {
     event.preventDefault();
     updateResults();
   });
   updateResults();
-  return el("section", {
+  const screen = el("section", {
     className: "app-shell",
     dataScreen: "notice-list",
     dataParentScreen: "app-more",
@@ -233,37 +250,72 @@ export function createNoticeListScreen(state) {
     appHeader("업체 공지사항", back),
     el("main", { className: "app-content", dataArea: "noticeListContent" }, [search, results]),
   ]);
+  return { screen, updateResults };
 }
 
-function savePhoto(photo, state, render) {
-  if (!photo?.previewUrl) {
-    showToast(state, render, "저장할 수 있는 사진이 없습니다.");
-    return;
-  }
+async function savePhotos(photos, state, renderToast) {
   try {
-    const link = el("a", { href: photo.previewUrl, download: photo.name || "notice-photo" });
-    document.body.append(link);
-    link.click();
-    link.remove();
-    showToast(state, render, "사진 저장을 시작했습니다.");
+    const files = await Promise.all(photos.map(async (photo) => {
+      const response = await fetch(photo.previewUrl);
+      if (!response.ok) throw new Error("Photo download failed.");
+      return { name: photo.name, blob: await response.blob() };
+    }));
+    files.forEach(({ name, blob }, index) => {
+      const url = URL.createObjectURL(blob);
+      const link = el("a", { href: url, download: name || `notice-photo-${index + 1}` });
+      try {
+        document.body.append(link);
+        link.click();
+      } finally {
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+    });
+    showToast(state, renderToast, "저장되었습니다.");
   } catch {
-    showToast(state, render, "사진을 저장하지 못했습니다.");
+    showToast(state, renderToast, UNKNOWN_NOTICE_ERROR);
   }
 }
 
-function createPhotoViewer(state, render, notice) {
-  const photos = notice.photos.filter((photo) => photo.previewUrl);
+function getViewablePhotos(notice) {
+  return notice.photos.filter((photo) => photo?.previewUrl);
+}
+
+function createPhotoViewer(state, render, notice, renderToast) {
+  const photos = getViewablePhotos(notice);
   state.photoIndex = Math.max(0, Math.min(state.photoIndex, photos.length - 1));
   const photo = photos[state.photoIndex];
   const close = action("닫기", "close-notice-photo-viewer", () => {
     state.modal = "";
     render();
-    document.querySelectorAll('[data-action="open-notice-photo-viewer"]')[state.photoIndex]?.focus();
+    document.querySelectorAll('[data-action="open-notice-photo-viewer"]')[state.photoOpenerIndex]?.focus();
   }, { className: "button button--quiet" });
-  const save = action("저장", "save-notice-photo", () => savePhoto(photo, state, render), {
+  const save = action("저장", "open-notice-photo-save-options", () => saveOptions.showModal(), {
     className: "button button--quiet",
     disabled: !photo,
+    ariaHaspopup: "dialog",
+    dataTargetModal: "notice-photo-save-options",
   });
+  const saveSelection = async (selection) => {
+    saveOptions.close();
+    save.disabled = true;
+    await savePhotos(selection, state, renderToast);
+    save.disabled = false;
+    if (save.isConnected && document.activeElement === document.body) save.focus();
+  };
+  const saveOptions = el("dialog", {
+    className: "overlay photo-save-options",
+    ariaLabel: "사진 저장 옵션",
+    dataModal: "notice-photo-save-options",
+    dataPlatform: "app",
+    dataHostScreen: "notice-detail",
+    dataHostModal: "notice-photo-viewer",
+  }, [
+    action("이 사진만 저장", "save-notice-photo", () => saveSelection([photo]), { className: "button button--quiet" }),
+    action("모두 저장", "save-all-notice-photos", () => saveSelection(photos), { className: "button button--quiet" }),
+    action("닫기", "close-notice-photo-save-options", () => saveOptions.close(), { className: "button button--secondary" }),
+  ]);
+  saveOptions.addEventListener("close", () => save.focus());
   const previous = action("이전", "previous-notice-photo", () => {
     state.photoIndex -= 1;
     render();
@@ -295,14 +347,16 @@ function createPhotoViewer(state, render, notice) {
       photo ? el("img", { src: photo.previewUrl, alt: photo.name || `공지 사진 ${state.photoIndex + 1}` }) : el("p", { text: "사진이 없습니다.", dataState: "empty" }),
     ]),
     el("nav", { className: "photo-viewer__navigation", ariaLabel: "사진 이동" }, [previous, next]),
+    saveOptions,
   ]);
   overlay.addEventListener("keydown", (event) => {
+    if (saveOptions.open) return;
     if (event.key === "Escape") {
       event.preventDefault();
       close.click();
     }
     if (event.key === "Tab") {
-      const controls = [...overlay.querySelectorAll("button:not(:disabled)")];
+      const controls = [...overlay.querySelectorAll("button:not(:disabled)")].filter((control) => !saveOptions.contains(control));
       const index = controls.indexOf(document.activeElement);
       const nextIndex = event.shiftKey
         ? (index <= 0 ? controls.length - 1 : index - 1)
@@ -314,15 +368,14 @@ function createPhotoViewer(state, render, notice) {
   return el("div", { className: "overlay-backdrop" }, [overlay]);
 }
 
-function createDetailContent(state, render, notice) {
-  const photos = notice.photos.filter((photo) => photo.previewUrl);
-  const membership = state.membership();
+function createDetailContent(state, render, notice, membership) {
+  const photos = getViewablePhotos(notice);
   const body = el("article", { className: "notice-detail", dataArea: "noticeDetail", dataEntity: "notice", dataEntityId: notice.id, dataState: isNoticeRead(notice, membership) ? "read" : "unread" }, [
     el("header", { className: "notice-detail__heading" }, [
-      el("h2", { text: notice.title || "제목 없음", dataArea: "noticeTitle", dataField: "title" }),
+      el("h2", { text: notice.title, dataArea: "noticeTitle", dataField: "title" }),
       el("div", { className: "notice-detail__meta", dataArea: "noticeMeta" }, [
         el("span", { text: notice.businessName || membership.businessName }),
-        el("time", { dateTime: notice.sentAt || notice.createdAt, text: formatDate(notice.sentAt || notice.createdAt) }),
+        createRegistrationDate(notice, { dataArea: "noticeDetailRegistrationDate" }),
       ]),
     ]),
   ]);
@@ -332,6 +385,7 @@ function createDetailContent(state, render, notice) {
       el("ul", { className: "notice-photos", dataCount: Math.min(photos.length, 4) }, photos.map((photo, index) => {
         const open = action(null, "open-notice-photo-viewer", () => {
           state.photoIndex = index;
+          state.photoOpenerIndex = index;
           state.modal = "notice-photo-viewer";
           render();
         }, {
@@ -343,7 +397,7 @@ function createDetailContent(state, render, notice) {
       })),
     ]));
   }
-  body.append(el("p", { className: "notice-detail__content", text: notice.content || "내용이 없습니다.", dataArea: "noticeContent", dataField: "content" }));
+  body.append(el("p", { className: "notice-detail__content", text: notice.content ?? "", dataArea: "noticeContent", dataField: "content" }));
   return body;
 }
 
@@ -362,24 +416,28 @@ export function renderNoticeDetail(root, state, render, backTarget) {
   }, [appHeader("공지 상세", back)]);
 
   const content = el("main", { className: "app-content", dataArea: "noticeDetailContent" });
-  const access = resolveNoticeAccess(state.notices, state.selectedId, state.membership());
-  if (state.storageError && access.status !== "ok") {
-    content.append(errorState("공지사항을 불러오지 못했습니다.", state.storageError, "noticeLoadError"));
+  const access = resolveNoticeAccess(state.notices, state.selectedId, state.guardian.memberships);
+  if (state.storageError) {
+    content.append(errorState(state.storageError, "noticeLoadError"));
   } else if (access.status === "not-found") {
-    content.append(errorState("공지사항을 찾을 수 없습니다.", "삭제되었거나 존재하지 않는 공지입니다.", "noticeNotFound"));
+    content.append(errorState(UNAVAILABLE_NOTICE, "noticeNotFound"));
   } else if (access.status === "forbidden") {
-    content.append(errorState("이 공지사항을 볼 수 없습니다.", "현재 업체 소속으로 받은 공지가 아닙니다.", "noticeForbidden"));
+    content.append(errorState(UNAVAILABLE_NOTICE, "noticeForbidden"));
   } else {
-    content.append(createDetailContent(state, render, access.notice));
-    if (state.storageError) content.append(el("p", { className: "error-state", dataArea: "noticeReadError", dataState: "error", text: state.storageError }));
+    content.append(createDetailContent(state, render, access.notice, access.membership));
   }
   screen.append(content);
   root.replaceChildren(screen);
+  function renderToast() {
+    const host = root.querySelector('[data-area="noticeFeedbackHost"]');
+    const toast = createToast(state.toast.message, { platform: "app", area: "noticeFeedback" });
+    host?.replaceChildren(...(toast ? [toast] : []));
+  }
   if (access.status === "ok" && state.modal === "notice-photo-viewer") {
     [...screen.children].forEach((child) => { child.inert = true; });
-    screen.append(createPhotoViewer(state, render, access.notice));
+    screen.append(createPhotoViewer(state, render, access.notice, renderToast));
     root.querySelector('[role="dialog"]')?.focus();
   }
-  const toast = createToast(state.toast.message, { platform: "app", area: "noticeFeedback" });
-  if (toast) screen.append(toast);
+  screen.append(el("div", { dataArea: "noticeFeedbackHost" }));
+  renderToast();
 }
