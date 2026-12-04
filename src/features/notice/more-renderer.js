@@ -19,7 +19,7 @@ function chevron() {
 }
 
 export function createMoreScreen(state) {
-  const unreadCount = countUnreadNotices(state.notices, state.membership());
+  const unreadCount = countUnreadNotices(state.notices, state.guardian.memberships);
   const navigation = createAppNavigation("app-more");
   const openNotices = el("a", {
     className: "more-shortcuts__notice",

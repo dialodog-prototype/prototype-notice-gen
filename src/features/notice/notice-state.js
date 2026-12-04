@@ -5,6 +5,7 @@ import {
 } from "../../shared/constants/default-guardian.js";
 import { readNoticeCollection } from "../../shared/storage/notice-storage.js";
 import { createToastController } from "../../shared/components/toast.js";
+import { UNKNOWN_NOTICE_ERROR } from "../../shared/constants/notice-messages.js";
 import {
   listPendingNoticePushNotifications,
   markNoticePushOpened,
@@ -20,11 +21,13 @@ export function createNoticeState(screen = "app-more", selectedId = "") {
     storageError: "",
     modal: "",
     photoIndex: 0,
+    photoOpenerIndex: 0,
     toast: createToastController(),
-    visiblePushNotifications: [],
+    pendingPushNotifications: [],
     pushStorageError: "",
     pushDismissTimer: null,
   };
+  const dismissedPushIds = new Set();
 
   state.membership = () => getMembership(state.guardian, state.activeMembershipId);
   state.refresh = () => {
@@ -34,24 +37,29 @@ export function createNoticeState(screen = "app-more", selectedId = "") {
     return result;
   };
   state.refreshPushNotifications = () => {
-    if (state.pushDismissTimer) {
+    const current = state.pendingPushNotifications[0];
+    const result = listPendingNoticePushNotifications(state.guardian.memberships.map(({ id }) => id));
+    const pending = result.notifications.filter(({ id }) => !dismissedPushIds.has(id));
+    const currentIndex = pending.findIndex(({ id }) => id === current?.id);
+    if (currentIndex > 0) pending.unshift(...pending.splice(currentIndex, 1));
+    if (currentIndex < 0 && state.pushDismissTimer) {
       clearTimeout(state.pushDismissTimer);
       state.pushDismissTimer = null;
     }
-    const result = listPendingNoticePushNotifications(state.activeMembershipId);
-    state.visiblePushNotifications = result.notifications;
-    state.pushStorageError = result.ok ? "" : "푸시 알림을 불러오지 못했습니다.";
+    state.pendingPushNotifications = pending;
+    state.pushStorageError = result.ok ? "" : UNKNOWN_NOTICE_ERROR;
     return result;
   };
-  state.dismissVisiblePushNotifications = () => {
-    state.visiblePushNotifications = [];
+  state.dismissCurrentPushNotification = () => {
+    const current = state.pendingPushNotifications.shift();
+    if (current) dismissedPushIds.add(current.id);
   };
   state.openPushNotification = (notificationId) => {
     const result = markNoticePushOpened(notificationId);
     if (!result.ok) {
       clearTimeout(state.pushDismissTimer);
       state.pushDismissTimer = null;
-      state.pushStorageError = "푸시 알림을 열람 처리하지 못했습니다.";
+      state.pushStorageError = UNKNOWN_NOTICE_ERROR;
       return result;
     }
     state.refreshPushNotifications();

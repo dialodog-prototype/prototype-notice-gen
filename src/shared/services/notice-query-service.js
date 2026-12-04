@@ -4,31 +4,37 @@ export function canMembershipReadNotice(notice, membership) {
   return !notice.recipientMemberIds.length || notice.recipientMemberIds.includes(membership.id);
 }
 
-function registrationTime(notice) {
-  const time = Date.parse(notice.createdAt);
-  return Number.isFinite(time) ? time : null;
+export function findNoticeMembership(notice, memberships) {
+  return memberships.find((membership) => canMembershipReadNotice(notice, membership)) ?? null;
 }
 
-export function listVisibleNotices(notices, membership, keyword = "") {
+export function registrationTime(notice) {
+  const time = Date.parse(notice.createdAt);
+  return Number.isFinite(time) ? Math.floor(time / 1000) * 1000 : null;
+}
+
+export function listVisibleNotices(notices, memberships, keyword = "") {
   const query = keyword.trim().toLocaleLowerCase("ko-KR");
   return notices
-    .filter((notice) => canMembershipReadNotice(notice, membership))
+    .filter((notice) => findNoticeMembership(notice, memberships))
     .filter((notice) => !query || [notice.title, notice.content]
       .some((value) => String(value || "").toLocaleLowerCase("ko-KR").includes(query)))
+    // The business prototype prepends new notices. Preserve that order for registrations in the same second.
     .sort((left, right) => (registrationTime(right) ?? Number.MIN_SAFE_INTEGER)
       - (registrationTime(left) ?? Number.MIN_SAFE_INTEGER));
 }
 
-export function resolveNoticeAccess(notices, noticeId, membership) {
+export function resolveNoticeAccess(notices, noticeId, memberships) {
   const notice = notices.find((item) => item.id === noticeId);
   if (!notice) return { status: "not-found", notice: null };
-  if (!canMembershipReadNotice(notice, membership)) return { status: "forbidden", notice: null };
-  return { status: "ok", notice };
+  const membership = findNoticeMembership(notice, memberships);
+  if (!membership) return { status: "forbidden", notice: null };
+  return { status: "ok", notice, membership };
 }
 
-export function findLatestUnreadNotice(notices, membership) {
-  return listVisibleNotices(notices, membership)
-    .find((notice) => !isNoticeRead(notice, membership)) ?? null;
+export function findLatestUnreadNotice(notices, memberships) {
+  return listVisibleNotices(notices, memberships)
+    .find((notice) => !isNoticeRead(notice, findNoticeMembership(notice, memberships))) ?? null;
 }
 
 export function isNoticeRead(notice, membership) {
@@ -40,7 +46,9 @@ export function isNoticeRead(notice, membership) {
   return registeredAt !== null && registeredAt < connectionDayStart;
 }
 
-export function countUnreadNotices(notices, membership) {
-  return notices.filter((notice) =>
-    canMembershipReadNotice(notice, membership) && !isNoticeRead(notice, membership)).length;
+export function countUnreadNotices(notices, memberships) {
+  return notices.filter((notice) => {
+    const membership = findNoticeMembership(notice, memberships);
+    return membership && !isNoticeRead(notice, membership);
+  }).length;
 }
