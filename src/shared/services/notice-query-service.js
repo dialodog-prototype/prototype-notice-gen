@@ -4,10 +4,19 @@ export function canMembershipReadNotice(notice, membership) {
   return !notice.recipientMemberIds.length || notice.recipientMemberIds.includes(membership.id);
 }
 
-export function listVisibleNotices(notices, membership) {
+function registrationTime(notice) {
+  const time = Date.parse(notice.createdAt);
+  return Number.isFinite(time) ? time : null;
+}
+
+export function listVisibleNotices(notices, membership, keyword = "") {
+  const query = keyword.trim().toLocaleLowerCase("ko-KR");
   return notices
     .filter((notice) => canMembershipReadNotice(notice, membership))
-    .sort((left, right) => Date.parse(right.sentAt || right.createdAt || 0) - Date.parse(left.sentAt || left.createdAt || 0));
+    .filter((notice) => !query || [notice.title, notice.content]
+      .some((value) => String(value || "").toLocaleLowerCase("ko-KR").includes(query)))
+    .sort((left, right) => (registrationTime(right) ?? Number.MIN_SAFE_INTEGER)
+      - (registrationTime(left) ?? Number.MIN_SAFE_INTEGER));
 }
 
 export function resolveNoticeAccess(notices, noticeId, membership) {
@@ -17,6 +26,21 @@ export function resolveNoticeAccess(notices, noticeId, membership) {
   return { status: "ok", notice };
 }
 
-export function isNoticeRead(notice, membershipId) {
-  return Boolean(notice.readAtByMemberId?.[membershipId]);
+export function findLatestUnreadNotice(notices, membership) {
+  return listVisibleNotices(notices, membership)
+    .find((notice) => !isNoticeRead(notice, membership)) ?? null;
+}
+
+export function isNoticeRead(notice, membership) {
+  if (!membership) return false;
+  if (notice.readAtByMemberId?.[membership.id]) return true;
+
+  const registeredAt = registrationTime(notice);
+  const connectionDayStart = Date.parse(`${membership.connectedOn}T00:00:00+09:00`);
+  return registeredAt !== null && registeredAt < connectionDayStart;
+}
+
+export function countUnreadNotices(notices, membership) {
+  return notices.filter((notice) =>
+    canMembershipReadNotice(notice, membership) && !isNoticeRead(notice, membership)).length;
 }

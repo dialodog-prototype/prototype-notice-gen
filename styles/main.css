@@ -5,4 +5,5 @@
 @import url("./components/overlay.css");
 @import url("./layout/app.css");
 @import url("./pages/notice.css");
-
+@import url("./pages/more.css");
+@import url("./pages/reservations.css");
