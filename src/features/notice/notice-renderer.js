@@ -224,11 +224,11 @@ export function createNoticeListScreen(state) {
     dataAction: "search-notices",
     ariaLabel: "공지사항 제목 또는 본문 검색",
   });
-  const clear = action("초기화", "clear-notice-search", () => {
+  const clear = action("X", "clear-notice-search", () => {
     input.value = "";
     updateSearch();
     input.focus();
-  }, { className: "button button--secondary", hidden: !input.value });
+  }, { className: "button button--quiet notice-search__clear", ariaLabel: "검색어 초기화", hidden: !input.value });
   function updateSearch() {
     state.searchKeyword = input.value;
     clear.hidden = !input.value;
