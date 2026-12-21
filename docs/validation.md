@@ -22,7 +22,7 @@ Use an isolated browser profile for fixture-based checks. Serve the repository r
 5. Confirm every screen, action, target, overlay host, state, and entity has non-ambiguous semantic evidence.
 6. Confirm the generic mount has no product identity, More and Reservations have no parent, the notice list has More as its parent, and the detail has the notice list as its parent.
 7. Test latest-data reread and idempotent read mutation.
-8. Test a guardian fixture with memberships in two businesses. Confirm the list, search, unread badge, and push queue aggregate both businesses, exclude unrelated businesses and recipients, and write a read receipt for the notice's business membership.
+8. Test a guardian fixture with memberships in two businesses. Confirm the list, search, unread badge, both latest notice areas, and push queue aggregate both businesses. Confirm unrelated businesses are excluded, the push queue targets only connected recipients, and the read receipt belongs to the notice's business membership.
 9. Seed multiple unopened push deliveries and confirm they overlay the top of `reservation-home` one at a time, newest first, without moving ordinary page content, regardless of `displayedAt`. When `sentAt` ties, the most recently registered delivery appears first. Confirm More does not show push cards.
 10. Verify the push card displays the stored notice title, body, sent time, and logo. Click one push card and confirm only that delivery gains `openedAt`, disappears, and navigates to its notice detail after a successful write.
 11. Confirm push-storage failure leaves the card visible and blocks navigation.
