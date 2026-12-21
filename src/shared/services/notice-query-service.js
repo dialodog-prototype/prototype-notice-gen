@@ -32,11 +32,6 @@ export function resolveNoticeAccess(notices, noticeId, memberships) {
   return { status: "ok", notice, membership };
 }
 
-export function findLatestUnreadNotice(notices, memberships) {
-  return listVisibleNotices(notices, memberships)
-    .find((notice) => !isNoticeRead(notice, findNoticeMembership(notice, memberships))) ?? null;
-}
-
 export function isNoticeRead(notice, membership) {
   if (!membership) return false;
   if (notice.readAtByMemberId?.[membership.id]) return true;

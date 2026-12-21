@@ -25,15 +25,19 @@
 
 | Surface | Entry and owner | Controls and results |
 | --- | --- | --- |
-| `reservation-home` · 예약 | Default route `public/`; top level. [Reservation renderer](../src/features/notice/reservation-renderer.js) | Calendar controls change the selected date and summary. The newest unread notice opens detail with the selected date in the return path. The notice strip is hidden when there are no unread notices. The reservation button opens the daycare booking preview. The More tab opens `app-more` and shows a dot when there are unread notices. The Reports tab is disabled. The layout has no visible body title. |
-| `daycare-booking` · 유치원 예약 | `public/daycare-booking.html`; parent `reservation-home`. [Daycare booking entry](../src/platforms/daycare-booking.js) | Opens `booking-overview` on entry. The dialog shows the linked business and pets, up to ten shared attendance dates, and the latest unread notice line. Confirm and Close return to the selected date in Reservations. |
+| `reservation-home` · 예약 | Default route `public/`; top level. [Reservation renderer](../src/features/notice/reservation-renderer.js) | Calendar controls change the selected date and summary. Push cards open notice detail. The reservation button opens the daycare booking preview. The More tab opens `app-more` and shows a dot when there are unread notices. The Reports tab is disabled. The layout has no visible body title. |
+| `daycare-booking` · 유치원 예약 | `public/daycare-booking.html`; parent `reservation-home`. [Daycare booking entry](../src/platforms/daycare-booking.js) | Opens `booking-overview` on entry. The dialog shows the linked business and pets and up to ten shared attendance dates. Confirm and Close return to the selected date in Reservations. |
 | `app-more` · 더보기 | `public/more/`; top level. [More renderer](../src/features/notice/more-renderer.js) | The full-width company notices row below the four tiles within the shortcut area opens `notice-list` and displays its unread count. Contact is the fourth tile. The Reservations tab opens the default route. The Reports tab and surrounding product controls are unavailable. |
 | `notice-list` · 업체 공지사항 | `public/notice-list.html`; parent `app-more`. [Notice renderer](../src/features/notice/notice-renderer.js) | Back opens More. Search updates the list and can reveal a distinct no-match state. Rows show the registration date in descending registration order and open detail. |
-| `notice-detail` · 공지 상세 | `public/notice-detail.html?id={noticeId}`; canonical parent `notice-list`. [Detail entry](../src/platforms/notice-detail.js) | Opening an eligible notice records its first read. Back restores the selected date for a latest-notice entry from Reservations, or reopens the booking overview with its dates for an entry from that dialog. Other entries, including push, return to the notice list. A photo opens the viewer. |
+| `notice-detail` · 공지 상세 | `public/notice-detail.html?id={noticeId}`; canonical parent `notice-list`. [Detail entry](../src/platforms/notice-detail.js) | Opening an eligible notice records its first read. Back opens the notice list. A photo opens the viewer. |
 | Notice push cards | Hosted by `reservation-home`. [Push renderer](../src/features/notice/notice-renderer.js#L57) | Pending cards appear at the top on entry and dismiss after five seconds. Clicking a card records its open receipt before opening detail. Failure reveals a retryable error on the host. |
 | `notice-photo-viewer` · 사진 보기 | Hosted by `notice-detail`. [Notice renderer](../src/features/notice/notice-renderer.js) | Previous and next change the current photo. Save downloads it and shows a centered toast. Close restores focus to the opener. |
 
 ## Change history
+
+### 2026-12-21 Reservation and push notice surfaces
+
+- Removed the latest notice links and their detail return paths from Reservations and booking overview. Push cards display the stored notice title and body with the sent time and logo.
 
 ### Notice search, feedback, and photo saving
 
