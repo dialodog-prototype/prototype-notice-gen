@@ -38,23 +38,19 @@
 - Distinguish no received notices, no search matches, and storage load failure. The reset button appears when the input contains text, clears it, restores the unfiltered list, and returns focus to the input.
 - The App's detail Back action opens the notice list with an empty search field when returning from a list entry.
 
-## Latest unread notice on Reservations
+## Reservation calendar
 
-- Apply the same all-business visibility and registration order as the notice list. Show the first unread notice in that order.
-- Opening the notice uses the existing detail screen and read receipt. Returning to Reservations displays the next unread notice.
-- Hide the notice strip when there are no unread notices. A storage failure shows an error and leaves calendar controls usable.
 - The calendar opens on today and selects the first day when switching months. The reservation summary shows the empty state in this notice prototype.
 
 ## Daycare booking overview
 
 - A successful daycare booking opens the full-screen reservation overview. The prototype simulates this result using the active membership's business and matching pet records. The preview writes no reservation or pass usage data.
 - The reservation home supplies its selected date. The default preview shows two pets (adds preview pet `초코` when there is one linked pet) and ten consecutive dates starting at the selected date, or today when no valid date is supplied. Explicit multi-date previews accept up to ten distinct calendar dates. All pets share the same dates. The first valid supplied date is used when returning to Reservations.
-- The popup's notice line shares the Reservations unread query across all connected businesses. The detail visit records the actual read as usual. Returning to the overview preserves the dates and refreshes the notice.
 
 ## Read processing
 
 - A visible notice is classified as read in the guardian app if it has a receipt for the matching business membership or was registered before that membership's connection date. Compare against midnight in Korea time, so a notice on the connection date is eligible to be unread. A missing timestamp in legacy data or a missing connection date leaves the notice subject to the usual receipt check.
-- The guardian app applies this classification to the list, detail, Reservations notice strip, and unread indicators. Automatic classification leaves shared storage untouched. An actual detail visit records the first read receipt as usual.
+- The guardian app applies this classification to the list, detail, and unread indicators. Automatic classification leaves shared storage untouched. An actual detail visit records the first read receipt as usual.
 - The unread-notice badge counts visible unread notices across all connected businesses. It displays 1 through 9 exactly and `+9` for 10 or more.
 - Opening an accessible notice detail writes a receipt for the matching business membership.
 - Immediately before writing, reread the latest collection from storage.

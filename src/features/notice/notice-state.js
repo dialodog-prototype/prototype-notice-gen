@@ -1,8 +1,4 @@
-import {
-  DEFAULT_ACTIVE_MEMBERSHIP_ID,
-  DEFAULT_GUARDIAN,
-  getMembership,
-} from "../../shared/constants/default-guardian.js";
+import { DEFAULT_GUARDIAN } from "../../shared/constants/default-guardian.js";
 import { readNoticeCollection } from "../../shared/storage/notice-storage.js";
 import { createToastController } from "../../shared/components/toast.js";
 import { UNKNOWN_NOTICE_ERROR } from "../../shared/constants/notice-messages.js";
@@ -15,7 +11,6 @@ export function createNoticeState(screen = "app-more", selectedId = "") {
   const state = {
     selectedId,
     guardian: DEFAULT_GUARDIAN,
-    activeMembershipId: DEFAULT_ACTIVE_MEMBERSHIP_ID,
     notices: [],
     searchKeyword: "",
     storageError: "",
@@ -29,7 +24,6 @@ export function createNoticeState(screen = "app-more", selectedId = "") {
   };
   const dismissedPushIds = new Set();
 
-  state.membership = () => getMembership(state.guardian, state.activeMembershipId);
   state.refresh = () => {
     const result = readNoticeCollection();
     state.notices = result.notices;
@@ -65,7 +59,7 @@ export function createNoticeState(screen = "app-more", selectedId = "") {
     state.refreshPushNotifications();
     return result;
   };
-  state.refresh();
   if (screen === "reservation-home") state.refreshPushNotifications();
+  else state.refresh();
   return state;
 }

@@ -2,7 +2,7 @@ import { createAppNavigation } from "../../shared/components/app-navigation.js";
 import { createToast } from "../../shared/components/toast.js";
 import { action, el } from "../../shared/utils/dom.js";
 import { dateFromKey, dateKey } from "../../shared/utils/calendar-date.js";
-import { createLatestUnreadNoticeLink, createNoticePushOverlay } from "./notice-renderer.js";
+import { createNoticePushOverlay } from "./notice-renderer.js";
 
 const weekdays = ["일", "월", "화", "수", "목", "금", "토"];
 
@@ -10,7 +10,6 @@ export function createReservationScreen(state, initialDate) {
   const today = new Date();
   let selected = dateFromKey(initialDate) ?? today;
 
-  const noticeArea = el("div", { dataArea: "reservationLatestNotice" });
   const calendar = el("section", { dataArea: "reservationCalendar", ariaLabel: "예약 달력" });
   const dateHeading = el("h2", { className: "reservation-date", ariaLive: "polite" });
   const pushHost = el("div");
@@ -30,7 +29,6 @@ export function createReservationScreen(state, initialDate) {
     dataPlatform: "app",
   }, [
     el("main", { className: "reservation-content", ariaLabel: "예약" }, [
-      noticeArea,
       calendar,
       el("section", { dataArea: "reservationSummary" }, [
         dateHeading,
@@ -53,17 +51,9 @@ export function createReservationScreen(state, initialDate) {
     toastHost.replaceChildren(...(toast ? [toast] : []));
   }
 
-  function renderNotice() {
-    const content = createLatestUnreadNoticeLink(state, "reservation-home", [dateKey(selected)]);
-    noticeArea.hidden = !content;
-    noticeArea.replaceChildren(...(content ? [content] : []));
-    booking.href = `daycare-booking.html?date=${dateKey(selected)}`;
-  }
-
   function selectDate(date, focusSelector) {
     selected = date;
     renderCalendar();
-    renderNotice();
     calendar.querySelector(focusSelector)?.focus();
   }
 
@@ -103,10 +93,10 @@ export function createReservationScreen(state, initialDate) {
       el("div", { className: "reservation-days" }, cells),
     );
     dateHeading.textContent = `${month + 1}월 ${selected.getDate()}일 (${weekdays[selected.getDay()]})`;
+    booking.href = `daycare-booking.html?date=${dateKey(selected)}`;
   }
 
-  renderNotice();
   renderCalendar();
   renderPush();
-  return { screen, renderNotice, renderPush };
+  return { screen, renderPush };
 }

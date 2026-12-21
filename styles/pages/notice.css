@@ -56,14 +56,12 @@
   min-width: 0;
 }
 
-.notice-push-card__meta {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-2);
+.notice-push-card__time {
+  justify-self: end;
   font-size: 12px;
 }
 
-.notice-push-card__meta time,
+.notice-push-card__time,
 .notice-push-card__body {
   color: var(--color-text-muted);
 }

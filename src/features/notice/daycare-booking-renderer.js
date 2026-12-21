@@ -1,17 +1,14 @@
 import { dateFromKey } from "../../shared/utils/calendar-date.js";
 import { action, el } from "../../shared/utils/dom.js";
-import { createLatestUnreadNoticeLink } from "./notice-renderer.js";
 
 const attendanceDate = new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric", weekday: "long" });
 
-export function createDaycareBookingScreen(state, dates) {
-  const membership = state.membership();
-  const pets = state.guardian.pets.filter((pet) => membership?.petIds.includes(pet.id));
+export function createDaycareBookingScreen(guardian, membership, dates) {
+  const pets = guardian.pets.filter((pet) => membership?.petIds.includes(pet.id));
   if (pets.length === 1) pets.push({ name: "초코" });
   const home = "./?date=" + dates[0];
   const returnHome = () => window.location.replace(home);
   const target = { dataTargetScreen: "reservation-home" };
-  const noticeArea = el("div", { dataArea: "bookingOverviewLatestNotice" });
   const hasBooking = Boolean(membership && pets.length);
 
   const close = action("×", "close-booking-overview", returnHome, {
@@ -56,7 +53,6 @@ export function createDaycareBookingScreen(state, dates) {
       hasBooking ? el("span", { className: "booking-overview__check", ariaHidden: "true", text: "✓" }) : null,
       el("h2", { id: "booking-overview-title", text: hasBooking ? "예약이 완료되었어요" : "예약 개요를 표시할 수 없습니다." }),
       summary,
-      hasBooking ? noticeArea : null,
     ]),
     confirm,
   ]);
@@ -77,13 +73,5 @@ export function createDaycareBookingScreen(state, dates) {
     dialog,
   ]);
 
-  function renderNotice() {
-    if (!hasBooking) return;
-    const content = createLatestUnreadNoticeLink(state, "daycare-booking", dates);
-    noticeArea.hidden = !content;
-    noticeArea.replaceChildren(...(content ? [content] : []));
-  }
-
-  renderNotice();
-  return { screen, dialog, renderNotice };
+  return { screen, dialog };
 }

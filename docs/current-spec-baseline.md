@@ -36,6 +36,10 @@
 
 ## Change history
 
+### 2026-12-21 Reservation and push notice surfaces
+
+- Removed the latest notice links and their detail return paths from Reservations and booking overview. Push cards display the stored notice title and body with the sent time and logo.
+
 ### Notice search, feedback, and photo saving
 
 - The user confirmed a conditional search reset, second-precision notice ordering, original published titles, blank missing bodies, shared access and unknown-error messages, and a three-second push banner. Read-receipt write failures are logged without a notice detail error message.

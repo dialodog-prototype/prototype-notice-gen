@@ -2,37 +2,12 @@ import { action, el } from "../../shared/utils/dom.js";
 import { createToast } from "../../shared/components/toast.js";
 import { UNAVAILABLE_NOTICE, UNKNOWN_NOTICE_ERROR } from "../../shared/constants/notice-messages.js";
 import {
-  findLatestUnreadNotice,
   findNoticeMembership,
   isNoticeRead,
   listVisibleNotices,
   registrationTime,
   resolveNoticeAccess,
 } from "../../shared/services/notice-query-service.js";
-
-export function createLatestUnreadNoticeLink(state, from, dates) {
-  if (state.storageError) {
-    return el("p", { className: "error-state", dataState: "error", role: "status", text: state.storageError });
-  }
-  const notice = findLatestUnreadNotice(state.notices, state.guardian.memberships);
-  if (!notice) return null;
-
-  const query = new URLSearchParams({ id: notice.id, from });
-  dates.forEach((date) => query.append("date", date));
-  return el("a", {
-    className: "reservation-notice",
-    href: `notice-detail.html?${query}`,
-    dataAction: "open-notice-detail",
-    dataTargetScreen: "notice-detail",
-    dataEntity: "notice",
-    dataEntityId: notice.id,
-    dataState: "unread",
-  }, [
-    el("span", { className: "reservation-notice__label", text: "최신 공지" }),
-    el("span", { className: "reservation-notice__title", dataField: "title", text: notice.title }),
-    el("span", { className: "reservation-chevron", ariaHidden: "true" }),
-  ]);
-}
 
 const registrationDateFormat = new Intl.DateTimeFormat("ko-KR", {
   timeZone: "Asia/Seoul", year: "numeric", month: "long", day: "numeric",
@@ -139,10 +114,7 @@ const open = action(null, "open-notice-push", () => {
   }, [
     el("span", { className: "notice-push-card__icon", text: "다이얼독 로고", ariaHidden: "true" }),
     el("span", { className: "notice-push-card__content" }, [
-      el("span", { className: "notice-push-card__meta" }, [
-        el("strong", { text: "다이얼독" }),
-        el("time", { dateTime: notification.sentAt, text: formatPushTime(notification.sentAt), dataArea: "noticePushSentAt" }),
-      ]),
+      el("time", { className: "notice-push-card__time", dateTime: notification.sentAt, text: formatPushTime(notification.sentAt), dataArea: "noticePushSentAt" }),
       el("strong", { className: "notice-push-card__title", text: notification.title, dataArea: "noticePushTitle", dataField: "title", dataValueSource: "snapshot" }),
       el("span", { className: "notice-push-card__body", text: notification.body, dataArea: "noticePushBody", dataField: "body", dataValueSource: "snapshot" }),
     ]),
@@ -401,12 +373,11 @@ function createDetailContent(state, render, notice, membership) {
   return body;
 }
 
-export function renderNoticeDetail(root, state, render, backTarget) {
-  const { screen: backScreen, href, label } = backTarget;
-  const back = action("←", `back-to-${backScreen}`, () => window.location.assign(href), {
+export function renderNoticeDetail(root, state, render) {
+  const back = action("←", "back-to-notice-list", () => window.location.assign("notice-list.html"), {
     className: "button button--quiet",
-    dataTargetScreen: backScreen,
-    ariaLabel: label,
+    dataTargetScreen: "notice-list",
+    ariaLabel: "업체 공지사항 목록으로",
   });
   const screen = el("section", {
     className: "app-shell",
