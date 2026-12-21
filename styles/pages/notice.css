@@ -263,6 +263,29 @@
   background: var(--color-backdrop);
 }
 
+.photo-save-failure::backdrop {
+  background: var(--color-backdrop);
+}
+
+.overlay.photo-save-failure[data-platform="app"] {
+  width: min(calc(var(--app-width) - var(--space-6)), calc(100% - var(--space-6)));
+  max-height: calc(100dvh - var(--space-6));
+  margin: auto;
+  padding: var(--space-4);
+  border-bottom: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-surface);
+}
+
+.photo-save-failure[open],
+.photo-save-failure__actions {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.photo-save-failure__actions {
+  grid-template-columns: 1fr 1fr;
+}
+
 .photo-viewer__header,
 .photo-viewer__navigation {
   display: flex;

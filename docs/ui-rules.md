@@ -47,6 +47,7 @@ project/
 | `notice-detail` (App) | `notice-list` | Back opens `notice-list`. Photo buttons open `notice-photo-viewer` |
 | `notice-photo-viewer` (App bottom sheet) | `notice-detail` | Close returns focus to the photo button; previous/next change the active photo; Save opens the photo save options |
 | `notice-photo-save-options` (App bottom sheet) | `notice-photo-viewer` | Save this photo, save all viewable photos, or close; the viewer stays on the current photo |
+| `notice-photo-save-failure` (App alert dialog) | `notice-photo-viewer` | Close returns to the current photo. Retry attempts only the photos that failed. |
 
 - The viewer's DOM is inside its declared screen host. While open, background content is inert and keyboard focus stays inside the viewer. Escape closes it.
 

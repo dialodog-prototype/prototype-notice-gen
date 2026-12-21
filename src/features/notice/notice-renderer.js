@@ -225,28 +225,29 @@ export function createNoticeListScreen(state) {
   return { screen, updateResults };
 }
 
-async function savePhotos(photos, state, renderToast) {
-  try {
-    const files = await Promise.all(photos.map(async (photo) => {
+async function savePhotos(photos) {
+  const failed = [];
+  for (const photo of photos) {
+    try {
       const response = await fetch(photo.previewUrl);
       if (!response.ok) throw new Error("Photo download failed.");
-      return { name: photo.name, blob: await response.blob() };
-    }));
-    files.forEach(({ name, blob }, index) => {
-      const url = URL.createObjectURL(blob);
-      const link = el("a", { href: url, download: name || `notice-photo-${index + 1}` });
+      const url = URL.createObjectURL(await response.blob());
       try {
-        document.body.append(link);
-        link.click();
+        const link = el("a", { href: url, download: photo.downloadName });
+        try {
+          document.body.append(link);
+          link.click();
+        } finally {
+          link.remove();
+        }
       } finally {
-        link.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       }
-    });
-    showToast(state, renderToast, "저장되었습니다.");
-  } catch {
-    showToast(state, renderToast, UNKNOWN_NOTICE_ERROR);
+    } catch {
+      failed.push(photo);
+    }
   }
+  return failed;
 }
 
 function getViewablePhotos(notice) {
@@ -255,10 +256,12 @@ function getViewablePhotos(notice) {
 
 function createPhotoViewer(state, render, notice, renderToast) {
   const photos = getViewablePhotos(notice);
+  const photoSave = state.photoSave;
   state.photoIndex = Math.max(0, Math.min(state.photoIndex, photos.length - 1));
   const photo = photos[state.photoIndex];
   const close = action("닫기", "close-notice-photo-viewer", () => {
     state.modal = "";
+    state.photoSave = null;
     render();
     document.querySelectorAll('[data-action="open-notice-photo-viewer"]')[state.photoOpenerIndex]?.focus();
   }, { className: "button button--quiet" });
@@ -268,13 +271,23 @@ function createPhotoViewer(state, render, notice, renderToast) {
     ariaHaspopup: "dialog",
     dataTargetModal: "notice-photo-save-options",
   });
-  const saveSelection = async (selection) => {
-    saveOptions.close();
-    save.disabled = true;
-    await savePhotos(selection, state, renderToast);
-    save.disabled = false;
-    if (save.isConnected && document.activeElement === document.body) save.focus();
+  const saveSelection = async (selection, dialog) => {
+    if (photoSave.pending || !selection.length) return;
+    photoSave.pending = true;
+    dialog.close();
+    photoSave.update();
+    photoSave.failed = await savePhotos(selection);
+    photoSave.pending = false;
+    if (state.photoSave !== photoSave || !photoSave.update) return;
+    photoSave.update();
+    if (!photoSave.failed.length) {
+      showToast(state, renderToast, "저장되었습니다.");
+    }
   };
+  const saveFromOptions = (selection) => saveSelection(selection.map((item, index) => ({
+    previewUrl: item.previewUrl,
+    downloadName: item.name || `notice-photo-${index + 1}`,
+  })), saveOptions);
   const saveOptions = el("dialog", {
     className: "overlay photo-save-options",
     ariaLabel: "사진 저장 옵션",
@@ -283,11 +296,47 @@ function createPhotoViewer(state, render, notice, renderToast) {
     dataHostScreen: "notice-detail",
     dataHostModal: "notice-photo-viewer",
   }, [
-    action("이 사진만 저장", "save-notice-photo", () => saveSelection([photo]), { className: "button button--quiet" }),
-    action("모두 저장", "save-all-notice-photos", () => saveSelection(photos), { className: "button button--quiet" }),
+    action("이 사진만 저장", "save-notice-photo", () => saveFromOptions([photo]), { className: "button button--quiet" }),
+    action("모두 저장", "save-all-notice-photos", () => saveFromOptions(photos), { className: "button button--quiet" }),
     action("닫기", "close-notice-photo-save-options", () => saveOptions.close(), { className: "button button--secondary" }),
   ]);
-  saveOptions.addEventListener("close", () => save.focus());
+  saveOptions.addEventListener("close", () => {
+    if (!photoSave.pending && !saveFailure.open) save.focus();
+  });
+  function dismissSaveFailure() {
+    photoSave.failed = [];
+    saveFailure.close();
+    save.focus();
+  }
+  const saveFailure = el("dialog", {
+    className: "overlay photo-save-failure",
+    role: "alertdialog",
+    ariaLabelledby: "notice-photo-save-failure-title",
+    ariaDescribedby: "notice-photo-save-failure-message",
+    dataModal: "notice-photo-save-failure",
+    dataPlatform: "app",
+    dataHostScreen: "notice-detail",
+    dataHostModal: "notice-photo-viewer",
+  }, [
+    el("h2", { id: "notice-photo-save-failure-title", text: "저장 실패" }),
+    el("p", { id: "notice-photo-save-failure-message", text: "일부 저장에 실패했습니다. (계속 실패할 경우 개별로 시도해 주세요.)" }),
+    el("div", { className: "photo-save-failure__actions" }, [
+      action("닫기", "close-notice-photo-save-failure", dismissSaveFailure, { className: "button button--secondary" }),
+      action("재시도", "retry-notice-photo-save", () => saveSelection(photoSave.failed, saveFailure), { className: "button", autofocus: true }),
+    ]),
+  ]);
+  saveFailure.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    dismissSaveFailure();
+  });
+  photoSave.update = () => {
+    save.disabled = !photo || photoSave.pending;
+    if (!photoSave.pending && photoSave.failed.length) {
+      if (!saveFailure.open) saveFailure.showModal();
+    } else if (!save.disabled && document.activeElement === document.body) {
+      save.focus();
+    }
+  };
   const previous = action("이전", "previous-notice-photo", () => {
     state.photoIndex -= 1;
     render();
@@ -320,9 +369,10 @@ function createPhotoViewer(state, render, notice, renderToast) {
     ]),
     el("nav", { className: "photo-viewer__navigation", ariaLabel: "사진 이동" }, [previous, next]),
     saveOptions,
+    saveFailure,
   ]);
   overlay.addEventListener("keydown", (event) => {
-    if (saveOptions.open) return;
+    if (saveOptions.open || saveFailure.open) return;
     if (event.key === "Escape") {
       event.preventDefault();
       close.click();
@@ -359,6 +409,7 @@ function createDetailContent(state, render, notice, membership) {
           state.photoIndex = index;
           state.photoOpenerIndex = index;
           state.modal = "notice-photo-viewer";
+          state.photoSave = { pending: false, failed: [], update: null };
           render();
         }, {
           className: "notice-photo-button",
@@ -374,6 +425,7 @@ function createDetailContent(state, render, notice, membership) {
 }
 
 export function renderNoticeDetail(root, state, render) {
+  if (state.photoSave) state.photoSave.update = null;
   const back = action("←", "back-to-notice-list", () => window.location.assign("notice-list.html"), {
     className: "button button--quiet",
     dataTargetScreen: "notice-list",
@@ -411,4 +463,5 @@ export function renderNoticeDetail(root, state, render) {
   }
   screen.append(el("div", { dataArea: "noticeFeedbackHost" }));
   renderToast();
+  state.photoSave?.update?.();
 }

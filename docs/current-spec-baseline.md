@@ -36,6 +36,10 @@
 
 ## Change history
 
+### Photo save failure and retry
+
+- Photo saving continues after individual failures. The save failure alert retries only the failed photos. The pinned general App specifications and linked policies provide no matching notice photo save rules.
+
 ### 2026-12-21 Reservation and push notice surfaces
 
 - Removed the latest notice links and their detail return paths from Reservations and booking overview. Push cards display the stored notice title and body with the sent time and logo.

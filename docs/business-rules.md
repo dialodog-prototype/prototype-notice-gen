@@ -64,7 +64,7 @@
 
 - Notice photos follow the attachment registration sequence in the shared notice record. The list thumbnail uses the first registered photo when displayable. Detail and viewer omit unusable photos and preserve the relative registration sequence.
 - The viewer opens at the selected photo and clamps navigation to the collection. Save opens a bottom sheet with options to download the current photo, download all viewable photos, or close. The prototype hands off the files to the browser's download mechanism.
-- A save request that hands the files to the browser shows `저장되었습니다.`. A preparation or download-start error shows the shared unknown-error message, with the second sentence on a new line.
+- Attempt the selected photos in attachment order and continue after any individual failure. Show one save failure alert after the attempt if any photo fails. Retry only the failed photos and keep successful download handoffs. Show `저장되었습니다.` when every selected photo has been handed off to the browser.
 
 ## Notice push notifications
 

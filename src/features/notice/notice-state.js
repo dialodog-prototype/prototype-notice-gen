@@ -17,6 +17,7 @@ export function createNoticeState(screen = "app-more", selectedId = "") {
     modal: "",
     photoIndex: 0,
     photoOpenerIndex: 0,
+    photoSave: null,
     toast: createToastController(),
     pendingPushNotifications: [],
     pushStorageError: "",
