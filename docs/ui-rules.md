@@ -41,10 +41,10 @@ project/
 |---|---|---|
 | `app-more` (App) | None | Full-width row below the four tiles inside the shortcuts opens `notice-list`; Reservations tab opens `reservation-home` |
 | `reservation-home` (App) | None | Month and date controls update the calendar; the latest notice and push cards open `notice-detail`; the reservation button opens `daycare-booking`; More tab opens `app-more` |
-| `daycare-booking` (App) | `reservation-home` | Opens the simulated successful reservation overview on entry |
+| `daycare-booking` (App) | `reservation-home` | Successful booking opens the full-screen `booking-overview`. The prototype simulates success on entry. |
 | `booking-overview` (App dialog) | `daycare-booking` | Confirm, close, or Escape returns to the original selected date on `reservation-home`; the notice line opens `notice-detail` |
 | `notice-list` (App) | `app-more` | Back opens `app-more`; rows open `notice-detail` |
-| `notice-detail` (App) | `notice-list` | Back returns to the selected date on `reservation-home` for the calendar notice or to `daycare-booking` for the overview notice. Other entries return to `notice-list`. Photo buttons open `notice-photo-viewer` |
+| `notice-detail` (App) | `notice-list` | Back returns to the selected date on `reservation-home` for the calendar notice or to `daycare-booking` for the overview notice. Other entries return to `notice-list` with an empty search field. Photo buttons open `notice-photo-viewer`. |
 | `notice-photo-viewer` (App bottom sheet) | `notice-detail` | Close returns focus to the photo button; previous/next change the active photo; Save opens the photo save options |
 | `notice-photo-save-options` (App bottom sheet) | `notice-photo-viewer` | Save this photo, save all viewable photos, or close; the viewer stays on the current photo |
 
